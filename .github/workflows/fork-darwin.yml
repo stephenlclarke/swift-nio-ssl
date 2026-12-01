@@ -19,7 +19,7 @@ jobs:
     env:
       DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
         with:
           persist-credentials: false
       - name: Record the checkout and compiler
@@ -39,7 +39,7 @@ jobs:
           swift test -c release --disable-automatic-resolution 2>&1 | tee qualification/test.log
           cmp Package.resolved qualification/Package.resolved
       - name: Retain Darwin qualification evidence
-        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f  # v6
         with:
           name: darwin-arm64-qualification-${{ github.sha }}-${{ github.run_attempt }}
           path: qualification/
