@@ -33,6 +33,8 @@ Hosted Linux benchmarks retain separate p90 allocation-count thresholds for each
 
 `make coverage` runs the package tests with instrumentation and binds the generated reports to the clean source revision and report checksum. `make sonar-scan` rejects stale or modified coverage, uses the exact checked-out commit as the project version, and supplies the current local branch explicitly. Local detached checkouts are rejected; supported GitHub Actions analyses keep automatic pull-request context.
 
+The fork's [Darwin qualification](https://github.com/stephenlclarke/swift-nio-ssl/actions/workflows/fork-darwin.yml) runs the release-configuration tests on GitHub-hosted Apple Silicon. A successful run records the tested commit, compiler, package lock and test log. This record is test evidence, not a binary release.
+
 The name is inspired primarily by the names of the library this package uses (BoringSSL), and not because we don't know the name of the protocol. We know the protocol is TLS!
 
 To get started, check out the [API docs](https://swiftpackageindex.com/apple/swift-nio-ssl/main/documentation/niossl).
