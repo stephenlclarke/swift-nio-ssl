@@ -20,6 +20,8 @@ Linux integration checks use GNU `readelf` from `binutils` to require a non-exec
 
 Hosted Linux benchmarks retain separate p90 allocation-count thresholds for each supported Swift toolchain, including Swift 6.4. A missing toolchain threshold fails the check rather than silently accepting a new baseline.
 
+The fork's [Darwin qualification](https://github.com/stephenlclarke/swift-nio-ssl/actions/workflows/fork-darwin.yml) runs the release-configuration tests on GitHub-hosted Apple Silicon. A successful run records the tested commit, compiler, package lock and test log. This record is test evidence, not a binary release.
+
 The name is inspired primarily by the names of the library this package uses (BoringSSL), and not because we don't know the name of the protocol. We know the protocol is TLS!
 
 To get started, check out the [API docs](https://swiftpackageindex.com/apple/swift-nio-ssl/main/documentation/niossl).
