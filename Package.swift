@@ -22,7 +22,7 @@ import PackageDescription
 // Sources/CNIOBoringSSL directory. The source repository is at
 // https://boringssl.googlesource.com/boringssl.
 //
-// BoringSSL Commit: 817ab07ebb53da35afea409ab9328f578492832d
+// BoringSSL Commit: 8eb25be6fa18d475291122887a7bccd3762ff236
 
 /// This function generates the dependencies we want to express.
 ///
@@ -73,14 +73,12 @@ let package = Package(
         .library(name: "NIOSSL", targets: ["NIOSSL"]),
         .executable(name: "NIOTLSServer", targets: ["NIOTLSServer"]),
         .executable(name: "NIOSSLHTTP1Client", targets: ["NIOSSLHTTP1Client"]),
-        /* This target is used only for symbol mangling. It's added and removed automatically because it emits build warnings. MANGLE_START
-                .library(name: "CNIOBoringSSL", type: .static, targets: ["CNIOBoringSSL"]),
-        MANGLE_END */
     ],
     dependencies: generateDependencies(),
     targets: [
         .target(
             name: "CNIOBoringSSL",
+            exclude: ["CMakeLists.txt"],
             cSettings: [
                 .define("_GNU_SOURCE"),
                 .define("_POSIX_C_SOURCE", to: "200112L"),
@@ -104,6 +102,7 @@ let package = Package(
             dependencies: [
                 "CNIOBoringSSL"
             ],
+            exclude: ["CMakeLists.txt"],
             cSettings: [
                 .define("_GNU_SOURCE")
             ]
@@ -118,7 +117,7 @@ let package = Package(
                 .product(name: "NIOConcurrencyHelpers", package: "swift-nio"),
                 .product(name: "NIOTLS", package: "swift-nio"),
             ],
-            exclude: includePrivacyManifest ? [] : ["PrivacyInfo.xcprivacy"],
+            exclude: includePrivacyManifest ? ["CMakeLists.txt"] : ["CMakeLists.txt", "PrivacyInfo.xcprivacy"],
             resources: includePrivacyManifest ? [.copy("PrivacyInfo.xcprivacy")] : [],
             swiftSettings: strictConcurrencySettings
         ),
