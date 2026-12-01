@@ -13,6 +13,12 @@
 ##
 ##===----------------------------------------------------------------------===##
 
+if [[ "${GITHUB_ACTIONS:-}" != true || "${RUNNER_ENVIRONMENT:-}" != github-hosted ||
+      -f "$HOME/.config/container-stack/pause-host-tests" ]]; then
+    printf 'SKIP: the live TLS listener fixture requires GitHub-hosted Actions\n' >&2
+    exit 77
+fi
+
 # shellcheck source=IntegrationTests/tests_01_general/defines.sh
 source defines.sh
 
