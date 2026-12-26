@@ -55,7 +55,7 @@ final class CustomVerifyManagerTests: XCTestCase {
     }
 
     func testInternalFailureWritesConfiguredAlert() throws {
-        let expectedAlert = CNIOBoringSSLShims_SSL_AD_BAD_CERTIFICATE()
+        let expectedAlert = UInt8(SSL_AD_BAD_CERTIFICATE)
         let manager = CustomVerifyManager(
             callback: { promise in promise.succeed(.failed) },
             failureAlert: expectedAlert
@@ -98,7 +98,7 @@ final class CustomVerifyManagerTests: XCTestCase {
     func testInternalSuccessLeavesAlertUnchanged() throws {
         let manager = CustomVerifyManager(
             callback: { promise in promise.succeed(.certificateVerified) },
-            failureAlert: CNIOBoringSSLShims_SSL_AD_BAD_CERTIFICATE()
+            failureAlert: UInt8(SSL_AD_BAD_CERTIFICATE)
         )
 
         let result = try self.process(manager)
@@ -111,7 +111,7 @@ final class CustomVerifyManagerTests: XCTestCase {
     func testPendingInternalVerificationLeavesAlertUnchanged() throws {
         let manager = CustomVerifyManager(
             callback: { _ in },
-            failureAlert: CNIOBoringSSLShims_SSL_AD_BAD_CERTIFICATE()
+            failureAlert: UInt8(SSL_AD_BAD_CERTIFICATE)
         )
 
         let result = try self.process(manager, runEventLoop: false)
