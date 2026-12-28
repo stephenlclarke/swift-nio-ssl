@@ -7,6 +7,10 @@ on:
     pull_request:
         types: [opened, reopened, synchronize]
 
+concurrency:
+    group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+    cancel-in-progress: true
+
 jobs:
     soundness:
         name: Soundness
@@ -15,7 +19,7 @@ jobs:
             license_header_check_project_name: "SwiftNIO"
     unit-tests:
         name: Unit tests
-        uses: apple/swift-nio/.github/workflows/unit_tests.yml@main
+        uses: apple/swift-nio/.github/workflows/unit_tests.yml@f033a1d0689152221d207c59d6be15ba88f18d9d
         with:
             linux_5_10_arguments_override: "-Xswiftc -warnings-as-errors --explicit-target-dependency-import-check error"
             # We can't set warnings-as-errors for 6.1 because we can't suppress the ImplementationOnly import warning.
@@ -38,7 +42,11 @@ jobs:
               with:
                   persist-credentials: false
             - id: generate-matrix
-              run: echo "integration-test-matrix=$(curl -s https://raw.githubusercontent.com/apple/swift-nio/main/scripts/generate_matrix.sh | bash)" >> "$GITHUB_OUTPUT"
+              shell: bash
+              run: |
+                matrix=$(curl -fsSL https://raw.githubusercontent.com/apple/swift-nio/f033a1d0689152221d207c59d6be15ba88f18d9d/scripts/generate_matrix.sh | bash)
+                jq -e . <<<"$matrix" >/dev/null
+                echo "integration-test-matrix=$matrix" >> "$GITHUB_OUTPUT"
               env:
                   MATRIX_LINUX_COMMAND: ./scripts/integration_tests.sh -f test_01_renegotiation
 
@@ -51,17 +59,17 @@ jobs:
 
     benchmarks:
         name: Benchmarks
-        uses: apple/swift-nio/.github/workflows/benchmarks.yml@main
+        uses: apple/swift-nio/.github/workflows/benchmarks.yml@f033a1d0689152221d207c59d6be15ba88f18d9d
         with:
             benchmark_package_path: "Benchmarks"
 
     cxx-interop:
         name: Cxx interop
-        uses: apple/swift-nio/.github/workflows/cxx_interop.yml@main
+        uses: apple/swift-nio/.github/workflows/cxx_interop.yml@f033a1d0689152221d207c59d6be15ba88f18d9d
 
     macos-tests:
         name: macOS tests
-        uses: apple/swift-nio/.github/workflows/macos_tests.yml@main
+        uses: apple/swift-nio/.github/workflows/macos_tests.yml@f033a1d0689152221d207c59d6be15ba88f18d9d
         with:
             runner_pool: general
             build_scheme: swift-nio-ssl-Package
@@ -71,8 +79,44 @@ jobs:
 
     static-sdk:
         name: Static SDK
-        uses: apple/swift-nio/.github/workflows/static_sdk.yml@main
+        uses: apple/swift-nio/.github/workflows/static_sdk.yml@f033a1d0689152221d207c59d6be15ba88f18d9d
 
     release-builds:
         name: Release builds
-        uses: apple/swift-nio/.github/workflows/release_builds.yml@main
+        uses: apple/swift-nio/.github/workflows/release_builds.yml@f033a1d0689152221d207c59d6be15ba88f18d9d
+
+    record:
+        name: Record successful matrix
+        needs: [unit-tests, construct-integration-test-matrix, integration-test, benchmarks, static-sdk, release-builds]
+        runs-on: ubuntu-24.04
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+              with:
+                  persist-credentials: false
+            - name: Check that the PR and main matrix still match
+              run: |
+                ruby -ryaml <<'RUBY'
+                def jobs(name)
+                  YAML.safe_load_file(".github/workflows/#{name}.yml").fetch("jobs")
+                end
+                pr = jobs("pull_request")
+                main = jobs("main").except("previous", "macos-tests")
+                abort "Matrix changed" unless main.keys.sort == pr.fetch("record").fetch("needs").sort
+                main.each do |name, job|
+                  job = job.except("needs", "if") if job["needs"] == "previous"
+                  abort "Different inputs for #{name}" unless job == pr.fetch(name)
+                end
+                RUBY
+            - name: Bind the successful jobs to the tested merge
+              id: tested
+              shell: bash
+              run: |
+                  git rev-parse HEAD > "$RUNNER_TEMP/tested"
+                  echo "tree=$(git rev-parse 'HEAD^{tree}')" >> "$GITHUB_OUTPUT"
+            - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+              with:
+                  name: matrix-${{ steps.tested.outputs.tree }}-${{ github.sha }}
+                  path: ${{ runner.temp }}/tested
+                  overwrite: true
+                  retention-days: 30
+                  if-no-files-found: error
